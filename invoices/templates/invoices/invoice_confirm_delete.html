@@ -1,0 +1,91 @@
+{% extends 'invoices/base.html' %}
+
+{% block title %}Delete Invoice {{ invoice.invoice_number }} - Invoice Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-trash"></i> Delete Invoice</h1>
+    <a href="{% url 'invoices:invoice_detail' invoice.pk %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Invoice
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Confirm Deletion</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <h6><i class="fas fa-warning"></i> Warning!</h6>
+                    <p class="mb-0">This action cannot be undone. All invoice data including items will be permanently deleted.</p>
+                </div>
+
+                <h6>Invoice Details:</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Invoice Number:</strong> {{ invoice.invoice_number }}</p>
+                        <p><strong>Client:</strong> {{ invoice.client.name }}</p>
+                        <p><strong>Date:</strong> {{ invoice.date|date:"F d, Y" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Due Date:</strong> {{ invoice.due_date|date:"F d, Y" }}</p>
+                        <p><strong>Status:</strong> 
+                            <span class="badge 
+                                {% if invoice.status == 'paid' %}bg-success
+                                {% elif invoice.status == 'overdue' %}bg-danger
+                                {% elif invoice.status == 'sent' %}bg-warning
+                                {% elif invoice.status == 'draft' %}bg-secondary
+                                {% else %}bg-dark{% endif %}">
+                                {{ invoice.get_status_display }}
+                            </span>
+                        </p>
+                        <p><strong>Total:</strong> ${{ invoice.total|floatformat:2 }}</p>
+                    </div>
+                </div>
+
+                {% if invoice.items.all %}
+                <hr>
+                <h6>Invoice Items ({{ invoice.items.count }}):</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in invoice.items.all %}
+                            <tr>
+                                <td>{{ item.description }}</td>
+                                <td class="text-center">{{ item.quantity }}</td>
+                                <td class="text-end">${{ item.unit_price|floatformat:2 }}</td>
+                                <td class="text-end">${{ item.line_total|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'invoices:invoice_detail' invoice.pk %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash"></i> Delete Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

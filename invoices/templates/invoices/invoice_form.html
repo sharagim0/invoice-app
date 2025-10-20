@@ -1,0 +1,262 @@
+{% extends 'invoices/base.html' %}
+
+{% block title %}{{ title }} - Invoice Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-file-invoice"></i> {{ title }}</h1>
+    <a href="{% url 'invoices:invoice_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Invoices
+    </a>
+</div>
+
+<form method="post" id="invoiceForm">
+    {% csrf_token %}
+    
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Invoice Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Invoice Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.client.id_for_label }}" class="form-label">Client *</label>
+                                {{ form.client }}
+                                {% if form.client.errors %}
+                                    <div class="text-danger">{{ form.client.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.invoice_number.id_for_label }}" class="form-label">Invoice Number *</label>
+                                {{ form.invoice_number }}
+                                {% if form.invoice_number.errors %}
+                                    <div class="text-danger">{{ form.invoice_number.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="{{ form.date.id_for_label }}" class="form-label">Date *</label>
+                                {{ form.date }}
+                                {% if form.date.errors %}
+                                    <div class="text-danger">{{ form.date.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="{{ form.due_date.id_for_label }}" class="form-label">Due Date *</label>
+                                {{ form.due_date }}
+                                {% if form.due_date.errors %}
+                                    <div class="text-danger">{{ form.due_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="{{ form.status.id_for_label }}" class="form-label">Status</label>
+                                {{ form.status }}
+                                {% if form.status.errors %}
+                                    <div class="text-danger">{{ form.status.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="text-danger">{{ form.notes.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice Items -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Invoice Items</h5>
+                </div>
+                <div class="card-body">
+                    {{ formset.management_form }}
+                    <div id="formset-container">
+                        {% for form in formset %}
+                        <div class="row formset-row mb-3" data-form-index="{{ forloop.counter0 }}">
+                            <div class="col-md-5">
+                                <label class="form-label">Description *</label>
+                                {{ form.description }}
+                                {% if form.description.errors %}
+                                    <div class="text-danger">{{ form.description.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Quantity *</label>
+                                {{ form.quantity }}
+                                {% if form.quantity.errors %}
+                                    <div class="text-danger">{{ form.quantity.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Unit Price *</label>
+                                {{ form.unit_price }}
+                                {% if form.unit_price.errors %}
+                                    <div class="text-danger">{{ form.unit_price.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Total</label>
+                                <input type="text" class="form-control line-total" readonly>
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-grid">
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-row">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {{ form.DELETE.as_hidden }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-outline-primary" id="add-row">
+                        <i class="fas fa-plus"></i> Add Item
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Invoice Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Invoice Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span id="subtotal">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax:</span>
+                        <span>$0.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total:</strong>
+                        <strong class="text-primary" id="total">$0.00</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Invoice
+                        </button>
+                        <a href="{% url 'invoices:invoice_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const formsetContainer = document.getElementById('formset-container');
+    const addRowBtn = document.getElementById('add-row');
+    const totalFormsInput = document.getElementById('id_form-TOTAL_FORMS');
+    let formCount = parseInt(totalFormsInput.value);
+
+    // Calculate line totals and update total
+    function calculateTotals() {
+        let subtotal = 0;
+        const rows = document.querySelectorAll('.formset-row');
+        
+        rows.forEach(row => {
+            if (!row.querySelector('input[name$="-DELETE"]').checked) {
+                const quantity = parseFloat(row.querySelector('input[name$="-quantity"]').value) || 0;
+                const unitPrice = parseFloat(row.querySelector('input[name$="-unit_price"]').value) || 0;
+                const lineTotal = quantity * unitPrice;
+                
+                row.querySelector('.line-total').value = '$' + lineTotal.toFixed(2);
+                subtotal += lineTotal;
+            }
+        });
+        
+        document.getElementById('subtotal').textContent = '$' + subtotal.toFixed(2);
+        document.getElementById('total').textContent = '$' + subtotal.toFixed(2);
+    }
+
+    // Add event listeners for quantity and unit price changes
+    formsetContainer.addEventListener('input', function(e) {
+        if (e.target.name.includes('-quantity') || e.target.name.includes('-unit_price')) {
+            calculateTotals();
+        }
+    });
+
+    // Add new row
+    addRowBtn.addEventListener('click', function() {
+        const newRow = document.querySelector('.formset-row').cloneNode(true);
+        const newIndex = formCount;
+        
+        // Update form indices
+        newRow.querySelectorAll('input, select').forEach(input => {
+            if (input.name) {
+                input.name = input.name.replace(/-\d+-/, '-' + newIndex + '-');
+                input.id = input.id.replace(/-\d+-/, '-' + newIndex + '-');
+            }
+        });
+        
+        // Clear values
+        newRow.querySelector('input[name$="-description"]').value = '';
+        newRow.querySelector('input[name$="-quantity"]').value = '';
+        newRow.querySelector('input[name$="-unit_price"]').value = '';
+        newRow.querySelector('.line-total').value = '';
+        newRow.querySelector('input[name$="-DELETE"]').checked = false;
+        
+        // Update data attribute
+        newRow.setAttribute('data-form-index', newIndex);
+        
+        formsetContainer.appendChild(newRow);
+        formCount++;
+        totalFormsInput.value = formCount;
+    });
+
+    // Remove row
+    formsetContainer.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-row')) {
+            const row = e.target.closest('.formset-row');
+            const deleteInput = row.querySelector('input[name$="-DELETE"]');
+            
+            if (deleteInput) {
+                deleteInput.checked = true;
+                row.style.display = 'none';
+            } else {
+                row.remove();
+            }
+            calculateTotals();
+        }
+    });
+
+    // Initial calculation
+    calculateTotals();
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,130 @@
+{% extends 'invoices/base.html' %}
+
+{% block title %}Clients - Invoice Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-users"></i> Clients</h1>
+    {% if user.is_authenticated %}
+    <a href="{% url 'invoices:client_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> New Client
+    </a>
+    {% endif %}
+</div>
+
+<!-- Search Form -->
+<div class="search-form">
+    <form method="get" class="row g-3">
+        <div class="col-md-8">
+            <label for="search" class="form-label">Search</label>
+            <input type="text" class="form-control" id="search" name="search" 
+                   value="{{ search_query }}" placeholder="Search by name, email, or phone...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">&nbsp;</label>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Clients List -->
+{% if page_obj %}
+    <div class="row">
+        {% for client in page_obj %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card invoice-card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">{{ client.name }}</h5>
+                    <p class="card-text">
+                        <i class="fas fa-envelope"></i> {{ client.email }}<br>
+                        {% if client.phone %}
+                        <i class="fas fa-phone"></i> {{ client.phone }}<br>
+                        {% endif %}
+                        <i class="fas fa-map-marker-alt"></i> {{ client.address|truncatewords:10 }}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar"></i> Added {{ client.created_at|date:"M d, Y" }}
+                        </small>
+                        <span class="badge bg-info">{{ client.invoices.count }} invoice{{ client.invoices.count|pluralize }}</span>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="btn-group w-100" role="group">
+                        <a href="{% url 'invoices:client_detail' client.pk %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye"></i> View
+                        </a>
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'invoices:client_edit' client.pk %}" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Client pagination">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            <li class="page-item active">
+                <span class="page-link">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+            </li>
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+{% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-users fa-3x text-muted mb-3"></i>
+        <h3 class="text-muted">No clients found</h3>
+        <p class="text-muted">
+            {% if search_query %}
+                Try adjusting your search criteria.
+            {% else %}
+                {% if user.is_authenticated %}
+                    <a href="{% url 'invoices:client_create' %}" class="btn btn-primary">Add your first client</a>
+                {% else %}
+                    No clients have been added yet.
+                {% endif %}
+            {% endif %}
+        </p>
+    </div>
+{% endif %}
+{% endblock %}
+
